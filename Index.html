@@ -1,0 +1,580 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RNG AURA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08070d;color:#eee;font-family:Arial,sans-serif;overflow-x:hidden}
+button{cursor:pointer;border:0;color:white;font-weight:bold;border-radius:9px;padding:11px 16px;background:#292238}
+button:hover{filter:brightness(1.3)}
+button:disabled{opacity:.4;cursor:not-allowed}
+#bitcoin-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.coin{position:absolute;top:-50px;color:#b58b25;opacity:.2;font-size:25px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+header{padding:17px;text-align:center;background:#100d19;border-bottom:1px solid #5d4383}
+header h1{margin:0;color:#d5b4ff;letter-spacing:4px}
+header p{color:#aaa;font-size:12px}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#100d19}
+nav button{background:#241c32}
+main{max-width:1000px;margin:auto;padding:16px}
+.panel{background:#15111f;border:1px solid #49345f;border-radius:14px;padding:16px;margin-bottom:15px}
+.stats{display:flex;justify-content:space-around;gap:10px;flex-wrap:wrap}
+.stat{background:#211a2d;padding:12px 20px;border-radius:10px;text-align:center;min-width:120px}
+.stat small{color:#aaa;display:block;margin-bottom:5px}
+.stat strong{color:#e5c77b;font-size:20px}
+#stage{text-align:center;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#avatar{position:relative;width:100px;height:160px;margin:20px auto 12px;filter:drop-shadow(0 0 10px #888)}
+.head{position:absolute;width:42px;height:42px;background:#aaa;left:29px;top:0;border-radius:4px}
+.torso{position:absolute;width:48px;height:58px;background:#888;left:26px;top:46px;border-radius:4px}
+.arm{position:absolute;width:19px;height:58px;background:#999;top:48px;border-radius:4px}
+.arm.left{left:4px}.arm.right{right:4px}
+.leg{position:absolute;width:22px;height:54px;background:#777;top:105px;border-radius:3px}
+.leg.left{left:26px}.leg.right{right:26px}
+#aura-ring{position:absolute;inset:-22px;border:3px solid transparent;border-radius:50%;pointer-events:none}
+#avatar.aura-equipped{filter:drop-shadow(0 0 15px var(--aura-color))}
+#avatar.aura-equipped #aura-ring{border-color:var(--aura-color);box-shadow:0 0 25px var(--aura-color),inset 0 0 20px var(--aura-color);animation:spin 5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#result{font-size:25px;font-weight:bold;margin:12px}
+#chance{color:#d9c4ff}
+#rollBtn{background:linear-gradient(120deg,#7042a4,#bd8b35);font-size:22px;padding:16px 55px}
+.rolling #avatar{animation:shake .15s infinite}
+.rolling #stage{background:radial-gradient(circle,#49306b55,transparent 70%)}
+@keyframes shake{0%{transform:translateX(-5px) rotate(-3deg)}50%{transform:translateX(5px) rotate(3deg)}100%{transform:translateX(-5px)}}
+.flash{animation:flash .5s 3}
+@keyframes flash{50%{background:#fff;color:#000}}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button.active{background:#8051b1}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.aura-card{background:#211a2d;border:1px solid #514064;border-radius:10px;padding:12px;text-align:center;min-width:0}
+.aura-card .icon{font-size:35px;display:block;margin:5px}
+.aura-card small{display:block;color:#bbb;margin:5px 0}
+.aura-card button{font-size:12px;padding:7px}
+.locked{filter:grayscale(1);opacity:.55}
+.rarity{font-size:11px;font-weight:bold;letter-spacing:1px}
+.Common{color:#ddd}.Rare{color:#64aaff}.Epic{color:#c17cff}
+.Legendary{color:#ffcc54}.Mythic{color:#ff6c9c}
+.Cosmic{color:#63e5ed}.Secret{color:#ff5555}
+.Eternal{color:#f6a8ff}.Divine{color:#fff1a0}.Skypia{color:#a9ffdf}
+.history-row{padding:10px;border-bottom:1px solid #393044;display:flex;justify-content:space-between;gap:8px}
+input{background:#211a2d;color:white;border:1px solid #60467b;padding:10px;border-radius:8px}
+.modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:15px;z-index:10}
+.modal-content{background:#171222;border:1px solid #78539b;border-radius:15px;padding:22px;width:min(600px,100%);max-height:85vh;overflow:auto}
+.modal-content h2{color:#dfc0ff}
+footer{text-align:center;padding:20px;color:#777;font-size:12px}
+#notice{color:#f0cf83;font-size:13px}
+@media(max-width:500px){#rollBtn{width:100%}.stat{flex:1}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="bitcoin-bg"></div>
+
+<header>
+<h1>RNG AURA</h1>
+<p>ROLL YOUR DESTINY</p>
+</header>
+
+<nav>
+<button onclick="showPage('home')">HOME</button>
+<button onclick="showPage('collection')">COLLECTION</button>
+<button onclick="showPage('history')">HISTORY</button>
+<button onclick="showPage('shop')">SHOP</button>
+<button onclick="openUpdates()">UPDATE INFO</button>
+<button onclick="toggleMusic()" id="musicBtn">BGM: OFF</button>
+</nav>
+
+<main>
+<div class="panel stats">
+<div class="stat"><small>COINS</small><strong id="coins">0</strong></div>
+<div class="stat"><small>DISCOVERED</small><strong id="discovered">0 / 100</strong></div>
+<div class="stat"><small>LUCK</small><strong id="luck">x1</strong></div>
+</div>
+
+<section id="home">
+<div class="panel" id="stage">
+<h2>YOUR AVATAR</h2>
+<div id="avatar">
+<div id="aura-ring"></div>
+<div class="head"></div><div class="torso"></div>
+<div class="arm left"></div><div class="arm right"></div>
+<div class="leg left"></div><div class="leg right"></div>
+</div>
+<div id="equippedName">NO AURA EQUIPPED</div>
+<div id="result">READY?</div>
+<div id="chance">PRESS ROLL TO BEGIN</div>
+<p id="notice"></p>
+<button id="rollBtn" onclick="roll()">ROLL</button>
+<p><small id="autoStatus">AUTO ROLL: OFF</small></p>
+</div>
+<div class="panel">
+<h3>HOW TO PLAY</h3>
+<p>Press ROLL to discover Auras. Equip your favorite Aura from Collection.</p>
+<p>Earn 1 coin every minute. Buy upgrades in the Shop.</p>
+</div>
+</section>
+
+<section id="collection" class="hidden">
+<div class="panel">
+<h2>AURA COLLECTION</h2>
+<p id="progress">0 / 100 DISCOVERED</p>
+<div class="tabs" id="collectionTabs"></div>
+<div class="grid" id="auraGrid"></div>
+</div>
+</section>
+
+<section id="history" class="hidden">
+<div class="panel">
+<h2>ROLL HISTORY</h2>
+<div id="historyList">No rolls yet.</div>
+<button onclick="clearHistory()">CLEAR HISTORY</button>
+</div>
+</section>
+
+<section id="shop" class="hidden">
+<div class="panel">
+<h2>SHOP</h2>
+<p>Purchase upgrades using Coins.</p>
+<div class="grid">
+<div class="aura-card">
+<span class="icon">🍀</span><h3>LUCK UPGRADE</h3>
+<p>Increase your roll luck.</p><p>Cost: <b id="luckCost">100</b> Coins</p>
+<button onclick="buyLuck()">BUY LUCK</button>
+</div>
+<div class="aura-card">
+<span class="icon">🔁</span><h3>AUTO ROLL</h3>
+<p>Automatically roll every 3 seconds.</p>
+<p>Cost: 500 Coins</p>
+<button onclick="buyAuto()">BUY AUTO ROLL</button>
+</div>
+<div class="aura-card">
+<span class="icon">✖️</span><h3>2X ROLL</h3>
+<p>Get two rolls with one click.</p>
+<p>Cost: 1,000 Coins</p>
+<button onclick="buyDouble()">BUY 2X ROLL</button>
+</div>
+</div>
+<div class="panel">
+<h3>YOUR UPGRADES</h3>
+<p id="upgrades">No upgrades yet.</p>
+</div>
+</div>
+</section>
+</main>
+
+<div id="updateModal" class="modal hidden">
+<div class="modal-content">
+<button style="float:right" onclick="closeUpdates()">CLOSE ✕</button>
+<h2>UPDATE CENTER</h2>
+<div class="tabs">
+<button class="active" onclick="updateTab('current',this)">LATEST</button>
+<button onclick="updateTab('next',this)">UPCOMING</button>
+<button onclick="updateTab('past',this)">HISTORY</button>
+</div>
+<div id="updateContent"></div>
+</div>
+</div>
+
+<footer>RNG AURA • YOUR LUCK, YOUR DESTINY</footer>
+
+<script>
+// ========================================
+// AURA DATA
+// Add new Auras here. See instructions below.
+// Format: name|chance|rarity|icon
+// ========================================
+const rawAuras = `
+Basic|2|Common|🌫️
+Dust|3|Common|💨
+Wind|5|Common|🍃
+Water|8|Common|💧
+Leaf|12|Common|🌿
+Fire|15|Common|🔥
+Snow|20|Common|❄️
+Bubble|25|Common|🫧
+Spark|35|Common|⚡
+Cloud|100|Common|☁️
+Toxic|125|Rare|☣️
+Thunder|150|Rare|🌩️
+Frost|200|Rare|🧊
+Dark Matter|250|Rare|🌑
+Magma|300|Rare|🌋
+Sakura|400|Rare|🌸
+Emerald|500|Rare|💚
+Solar|600|Rare|☀️
+Lunar|800|Rare|🌙
+Ghost|1000|Rare|👻
+Plasma|1250|Epic|🔮
+Cyber|1500|Epic|🤖
+Galaxy|2000|Epic|🌌
+Neon|2500|Epic|💜
+Void|3000|Epic|🕳️
+Phoenix|4000|Epic|🐦‍🔥
+Inferno|5000|Epic|🔥
+Blizzard|6000|Epic|🌨️
+Blood Moon|7500|Epic|🌕
+Cyber Dragon|10000|Epic|🐉
+Black Hole|12500|Legendary|🕳️
+Holy Light|15000|Legendary|✨
+Demon|17500|Legendary|😈
+Angel|20000|Legendary|😇
+Starfall|25000|Legendary|🌠
+Dimension|30000|Legendary|🌀
+Electric Storm|35000|Legendary|⚡
+Ocean King|40000|Legendary|🌊
+Golden Flame|50000|Legendary|🟡
+Phantom|60000|Legendary|👤
+Divine|70000|Mythic|👑
+Dark Angel|80000|Mythic|🪽
+Celestial|100000|Mythic|🌟
+Soul Reaper|125000|Mythic|💀
+Quantum|150000|Mythic|⚛️
+Time Breaker|175000|Mythic|⏳
+Eternal Flame|200000|Mythic|🔥
+Nightmare|250000|Mythic|🌑
+Dragon Soul|300000|Mythic|🐲
+Star Guardian|400000|Mythic|⭐
+Black Sun|500000|Cosmic|🌞
+Cosmic|600000|Cosmic|🌌
+Holy Dragon|700000|Cosmic|🐉
+Abyss|800000|Cosmic|🕳️
+Dark Cosmos|1000000|Cosmic|🌠
+Universe|1250000|Cosmic|🌍
+Oblivion|1500000|Cosmic|🌌
+Omnipotent|1750000|Cosmic|♾️
+Infinity|2000000|Cosmic|💠
+Golden God|2500000|Cosmic|👑
+Astral|3000000|Secret|🌠
+Dark Emperor|3500000|Secret|👹
+Supernova|4000000|Secret|💥
+Reality|4500000|Secret|🪞
+Divine Emperor|5000000|Secret|👑
+Chaos King|6000000|Secret|🌪️
+Omega|7000000|Secret|♾️
+Absolute|8000000|Secret|💎
+God of Light|9000000|Secret|☀️
+Transcendent|10000000|Secret|🔱
+Eternal|15000000|Eternal|⏳
+World Ender|20000000|Eternal|🌍
+Creator|25000000|Eternal|🌱
+Destroyer|30000000|Eternal|💀
+Omniverse|40000000|Eternal|🌌
+Absolute Zero|50000000|Eternal|🧊
+Infinity Void|60000000|Eternal|🕳️
+Astral God|75000000|Eternal|🌟
+True Darkness|90000000|Eternal|🌑
+Eternal Cosmos|100000000|Eternal|🌌
+Time God|125000000|Divine|⏰
+Beyond Reality|150000000|Divine|🌀
+Last Dimension|200000000|Divine|🔮
+ERROR|250000000|Divine|⚠️
+404|300000000|Divine|🚫
+Glitch|400000000|Divine|👾
+Corruption|500000000|Divine|🧬
+Administrator|600000000|Divine|🖥️
+Hacker|750000000|Divine|🕶️
+The Unknown|1000000000|Divine|❔
+GOD.exe|1500000000|Skypia|💻
+Beyond|2000000000|Skypia|🌌
+Heaven's Gate|3000000000|Skypia|🌈
+Seraphim|4000000000|Skypia|👼
+Sky Emperor|5000000000|Skypia|☁️
+Paradise|7000000000|Skypia|🌤️
+Archangel|10000000000|Skypia|🪽
+Zenith|15000000000|Skypia|🌟
+Supreme Heaven|25000000000|Skypia|👑
+???|100000000000|Skypia|🌌
+`.trim();
+
+const auras = rawAuras.split("\n").map((line,i)=>{
+ const [name,chance,rarity,icon]=line.split("|");
+ return {id:i+1,name,chance:Number(chance),rarity,icon};
+});
+const rarityOrder=["Common","Rare","Epic","Legendary","Mythic","Cosmic","Secret","Eternal","Divine","Skypia"];
+
+if(auras.length!==100) console.warn("Aura count:",auras.length);
+
+// ========================================
+// SAVE DATA
+// ========================================
+const defaultSave={
+ coins:0,discovered:[],history:[],equipped:null,
+ luckLevel:0,auto:false,double:false,lastCoin:Date.now()
+};
+let save;
+try{
+ save={...defaultSave,...JSON.parse(localStorage.getItem("rngAuraSave")||"{}")};
+}catch(e){save={...defaultSave};}
+function persist(){
+ localStorage.setItem("rngAuraSave",JSON.stringify(save));
+ updateStats();
+}
+function updateStats(){
+ document.getElementById("coins").textContent=Math.floor(save.coins);
+ document.getElementById("discovered").textContent=save.discovered.length+" / "+auras.length;
+ document.getElementById("progress").textContent=save.discovered.length+" / "+auras.length+" DISCOVERED";
+ document.getElementById("luck").textContent="x"+(1+save.luckLevel);
+ document.getElementById("luckCost").textContent=luckPrice();
+ document.getElementById("upgrades").textContent=
+ "Luck Level: "+save.luckLevel+" | Auto Roll: "+(save.auto?"OWNED":"NOT OWNED")+" | 2X Roll: "+(save.double?"OWNED":"NOT OWNED");
+ document.getElementById("autoStatus").textContent="AUTO ROLL: "+(save.auto?"ON":"OFF");
+ document.getElementById("equippedName").textContent=save.equipped?"EQUIPPED: "+save.equipped:"NO AURA EQUIPPED";
+ const equipped=auras.find(a=>a.name===save.equipped);
+ const avatar=document.getElementById("avatar");
+ if(equipped){
+  avatar.classList.add("aura-equipped");
+  avatar.style.setProperty("--aura-color",rarityColor(equipped.rarity));
+ }else{
+  avatar.classList.remove("aura-equipped");
+ }
+}
+function rarityColor(r){
+ return {Common:"#ddd",Rare:"#64aaff",Epic:"#bd75ff",Legendary:"#ffcc54",Mythic:"#ff6c9c",Cosmic:"#63e5ed",Secret:"#ff5555",Eternal:"#f6a8ff",Divine:"#fff1a0",Skypia:"#a9ffdf"}[r]||"#fff";
+}
+
+// ========================================
+// COINS: 1 coin per minute
+// ========================================
+function collectCoins(){
+ const now=Date.now();
+ const elapsed=Math.floor((now-save.lastCoin)/60000);
+ if(elapsed>0){
+  save.coins+=elapsed;
+  save.lastCoin+=elapsed*60000;
+  persist();
+ }
+}
+setInterval(collectCoins,1000);
+collectCoins();
+
+// ========================================
+// ROLL SYSTEM
+// Weights are based on 1/chance.
+// Luck increases the weight of rarer Auras.
+// ========================================
+let rolling=false;
+function pickAura(){
+ const luck=1+save.luckLevel;
+ const weights=auras.map(a=>Math.pow(1/a.chance,1/luck));
+ let total=weights.reduce((s,w)=>s+w,0);
+ let random=Math.random()*total;
+ for(let i=0;i<auras.length;i++){
+  random-=weights[i];
+  if(random<=0)return auras[i];
+ }
+ return auras[0];
+}
+async function roll(){
+ if(rolling)return;
+ rolling=true;
+ const stage=document.getElementById("stage");
+ const btn=document.getElementById("rollBtn");
+ btn.disabled=true;
+ stage.classList.add("rolling");
+ document.getElementById("notice").textContent="ROLLING...";
+ const amount=save.double?2:1;
+ const results=[];
+ for(let i=0;i<amount;i++){
+  await new Promise(resolve=>setTimeout(resolve,1500));
+  const aura=pickAura();
+  results.push(aura);
+  if(!save.discovered.includes(aura.name))save.discovered.push(aura.name);
+  save.history.unshift({name:aura.name,chance:aura.chance,rarity:aura.rarity,icon:aura.icon,date:new Date().toLocaleString()});
+ }
+ save.history=save.history.slice(0,100);
+ stage.classList.remove("rolling");
+ const best=results.reduce((a,b)=>a.chance>b.chance?a:b);
+ document.getElementById("result").textContent=results.map(a=>a.icon+" "+a.name).join("  +  ");
+ document.getElementById("chance").textContent=results.map(a=>"1 / "+a.chance.toLocaleString()+" • "+a.rarity).join("  |  ");
+ document.getElementById("notice").textContent="NEW DISCOVERY: "+results.filter(a=>save.history.filter(h=>h.name===a.name).length===1).map(a=>a.name).join(", ");
+ if(best.chance>=1000000){
+  document.body.classList.add("flash");
+  setTimeout(()=>document.body.classList.remove("flash"),1500);
+ }
+ persist();
+ renderCollection();
+ renderHistory();
+ btn.disabled=false;
+ rolling=false;
+}
+function autoRoll(){
+ if(save.auto&&!rolling&&document.getElementById("home").classList.contains("hidden")===false)roll();
+}
+setInterval(autoRoll,3500);
+
+// ========================================
+// COLLECTION
+// ========================================
+let selectedRarity="All";
+function renderCollectionTabs(){
+ const tabs=document.getElementById("collectionTabs");
+ tabs.innerHTML="";
+ ["All",...rarityOrder].forEach(r=>{
+  const b=document.createElement("button");
+  b.textContent=r;
+  b.className=selectedRarity===r?"active":"";
+  b.onclick=()=>{selectedRarity=r;renderCollectionTabs();renderCollection();};
+  tabs.appendChild(b);
+ });
+}
+function renderCollection(){
+ const grid=document.getElementById("auraGrid");
+ grid.innerHTML="";
+ auras.filter(a=>selectedRarity==="All"||a.rarity===selectedRarity).forEach(a=>{
+  const owned=save.discovered.includes(a.name);
+  const card=document.createElement("div");
+  card.className="aura-card "+(owned?"":"locked");
+  card.innerHTML=`
+   <span class="icon">${owned?a.icon:"❔"}</span>
+   <b>${owned?a.name:"???"}</b>
+   <small>1 / ${a.chance.toLocaleString()}</small>
+   <div class="rarity ${a.rarity}">${a.rarity.toUpperCase()}</div>
+   <button ${owned?"":"disabled"}>${save.equipped===a.name?"EQUIPPED":"EQUIP"}</button>`;
+  card.querySelector("button").onclick=()=>equipAura(a.name);
+  grid.appendChild(card);
+ });
+}
+function equipAura(name){
+ if(!save.discovered.includes(name))return;
+ save.equipped=save.equipped===name?null:name;
+ persist();renderCollection();
+}
+
+// ========================================
+// HISTORY
+// ========================================
+function renderHistory(){
+ const box=document.getElementById("historyList");
+ if(!save.history.length){box.textContent="No rolls yet.";return;}
+ box.innerHTML=save.history.map(h=>`
+ <div class="history-row">
+ <span>${h.icon} <b>${h.name}</b><br><small>${h.date}</small></span>
+ <span class="rarity ${h.rarity}">${h.rarity}<br>1 / ${h.chance.toLocaleString()}</span>
+ </div>`).join("");
+}
+function clearHistory(){
+ if(confirm("Clear all roll history?")){
+  save.history=[];persist();renderHistory();
+ }
+}
+
+// ========================================
+// SHOP: ONLY THREE PRODUCT TYPES
+// ========================================
+function luckPrice(){return 100*(save.luckLevel+1);}
+function buyLuck(){
+ const cost=luckPrice();
+ if(save.coins<cost){alert("Not enough Coins!");return;}
+ save.coins-=cost;save.luckLevel++;persist();
+ alert("Luck upgraded!");
+}
+function buyAuto(){
+ if(save.auto){alert("Already owned!");return;}
+ if(save.coins<500){alert("Not enough Coins!");return;}
+ save.coins-=500;save.auto=true;persist();
+ alert("Auto Roll unlocked!");
+}
+function buyDouble(){
+ if(save.double){alert("Already owned!");return;}
+ if(save.coins<1000){alert("Not enough Coins!");return;}
+ save.coins-=1000;save.double=true;persist();
+ alert("2X Roll unlocked!");
+}
+
+// ========================================
+// PAGE NAVIGATION
+// ========================================
+function showPage(page){
+ ["home","collection","history","shop"].forEach(id=>
+  document.getElementById(id).classList.toggle("hidden",id!==page)
+ );
+ if(page==="collection"){renderCollectionTabs();renderCollection();}
+ if(page==="history")renderHistory();
+ updateStats();
+}
+
+// ========================================
+// UPDATE CENTER
+// Edit these entries for future updates.
+// ========================================
+const updateInfo={
+ current:{
+  title:"VERSION 1.0 — LAUNCH",
+  items:["RNG Aura launched!","100 Auras added.","Collection and Roll History added.","Shop and Coin system added.","Avatar Aura equipment added."]
+ },
+ next:{
+  title:"NEXT UPDATE — PLANNED",
+  items:["New Auras may be added.","New visual effects.","More collection features."]
+ },
+ past:[
+  {title:"VERSION 1.0 — LAUNCH",items:["Initial game release.","100 Auras.","Shop, Collection and History."]}
+ ]
+};
+function openUpdates(){
+ document.getElementById("updateModal").classList.remove("hidden");
+ updateTab("current",document.querySelector("#updateModal .tabs button"));
+}
+function closeUpdates(){document.getElementById("updateModal").classList.add("hidden");}
+function updateTab(tab,button){
+ document.querySelectorAll("#updateModal .tabs button").forEach(b=>b.classList.remove("active"));
+ if(button)button.classList.add("active");
+ const box=document.getElementById("updateContent");
+ let data=updateInfo[tab];
+ if(tab==="past"){
+  box.innerHTML=data.map(v=>`<h3>${v.title}</h3><ul>${v.items.map(x=>`<li>${x}</li>`).join("")}</ul>`).join("");
+ }else{
+  box.innerHTML=`<h3>${data.title}</h3><ul>${data.items.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+ }
+}
+
+// ========================================
+// BGM: Simple original synthesized tones
+// ========================================
+let audioContext=null,musicTimer=null,musicOn=false,noteIndex=0;
+const notes=[261.63,329.63,392,329.63,293.66,349.23,440,349.23];
+function toggleMusic(){
+ if(musicOn){
+  clearInterval(musicTimer);musicOn=false;
+  document.getElementById("musicBtn").textContent="BGM: OFF";
+  return;
+ }
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx){alert("Audio is not supported.");return;}
+ audioContext=audioContext||new AudioCtx();
+ audioContext.resume();
+ musicOn=true;
+ document.getElementById("musicBtn").textContent="BGM: ON";
+ musicTimer=setInterval(()=>{
+  const osc=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  osc.type="sine";osc.frequency.value=notes[noteIndex++%notes.length];
+  gain.gain.setValueAtTime(.035,audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.35);
+  osc.connect(gain);gain.connect(audioContext.destination);
+  osc.start();osc.stop(audioContext.currentTime+.36);
+ },400);
+}
+
+// ========================================
+// BACKGROUND BITCOIN PARTICLES
+// ========================================
+const bg=document.getElementById("bitcoin-bg");
+for(let i=0;i<22;i++){
+ const coin=document.createElement("div");
+ coin.className="coin";coin.textContent="₿";
+ coin.style.left=Math.random()*100+"%";
+ coin.style.animationDuration=(8+Math.random()*15)+"s";
+ coin.style.animationDelay=(-Math.random()*20)+"s";
+ bg.appendChild(coin);
+}
+
+// Initial setup
+renderCollectionTabs();
+renderCollection();
+renderHistory();
+updateStats();
+</script>
+</body>
+</html>
