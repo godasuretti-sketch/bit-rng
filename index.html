@@ -84,7 +84,28 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
 <button onclick="showPage('shop')">SHOP</button>
 <button onclick="openUpdates()">UPDATE INFO</button>
 <button onclick="toggleMusic()" id="musicBtn">BGM: OFF</button>
+ <button onclick="deleteSaveData()" style="background:#a83232;color:white;">
+セーブデータ削除
+</button>
 </nav>
+
+<section class="panel" style="text-align:center;margin:20px auto;padding:20px;">
+    <h2>🎁 REDEEM CODE</h2>
+    <p>Enter your code below!</p>
+
+    <input
+        id="redeemInput"
+        type="text"
+        placeholder="Enter Code"
+        style="padding:12px;width:65%;max-width:300px;"
+    >
+
+    <button onclick="redeemCode()">
+        REDEEM
+    </button>
+
+    <p id="redeemMessage"></p>
+</section>
 
 <main>
 <div class="panel stats">
@@ -208,6 +229,7 @@ Lunar|800|Rare|🌙
 Ghost|1000|Rare|👻
 Plasma|1250|Epic|🔮
 Cyber|1500|Epic|🤖
+Pirate|1750|Epic|⚓
 Galaxy|2000|Epic|🌌
 Neon|2500|Epic|💜
 Void|3000|Epic|🕳️
@@ -253,6 +275,7 @@ Supernova|4000000|Secret|💥
 Reality|4500000|Secret|🪞
 Divine Emperor|5000000|Secret|👑
 Chaos King|6000000|Secret|🌪️
+Pirate king|6500000|Secret|⚓👑
 Omega|7000000|Secret|♾️
 Absolute|8000000|Secret|💎
 God of Light|9000000|Secret|☀️
@@ -273,6 +296,7 @@ Beyond Reality|150000000|Divine|🌀
 Last Dimension|200000000|Divine|🔮
 ERROR|250000000|Divine|⚠️
 404|300000000|Divine|🚫
+DANGER|356000000|Divine|☢
 Glitch|400000000|Divine|👾
 Corruption|500000000|Divine|🧬
 Administrator|600000000|Divine|🖥️
@@ -302,8 +326,17 @@ if(auras.length!==100) console.warn("Aura count:",auras.length);
 // SAVE DATA
 // ========================================
 const defaultSave={
- coins:0,discovered:[],history:[],equipped:null,
- luckLevel:0,auto:false,double:false,lastCoin:Date.now()
+const defaultSave={
+ coins:0,
+ discovered:[],
+ history:[],
+ equipped:null,
+ luckLevel:0,
+ auto:false,
+ double:false,
+ lastCoin:Date.now(),
+ usedCodes:[]
+};
 };
 let save;
 try{
@@ -312,6 +345,57 @@ try{
 function persist(){
  localStorage.setItem("rngAuraSave",JSON.stringify(save));
  updateStats();
+}
+ function deleteSaveData(){
+    if(confirm("本当にセーブデータを削除しますか？")){
+        localStorage.removeItem("rngAuraSave");
+        alert("セーブデータを削除しました！");
+        location.reload();
+    }
+}
+ function redeemCode(){
+    const input=document.getElementById("redeemInput");
+    const message=document.getElementById("redeemMessage");
+
+    const code=input.value.trim().toUpperCase();
+
+    const rewards={
+        "WELCOME":{coins:50,luck:0},
+        "UPDATE1":{coins:90,luck:0},
+        "LUCKY777":{coins:0,luck:1}
+    };
+
+    if(!code){
+        message.textContent="コードを入力してください！";
+        return;
+    }
+
+    if(!Object.prototype.hasOwnProperty.call(rewards,code)){
+        message.textContent="無効なコードです！";
+        return;
+    }
+
+    if(!Array.isArray(save.usedCodes)){
+        save.usedCodes=[];
+    }
+
+    if(save.usedCodes.includes(code)){
+        message.textContent="このコードは使用済みです！";
+        return;
+    }
+
+    save.coins+=rewards[code].coins;
+    save.luckLevel+=rewards[code].luck;
+    save.usedCodes.push(code);
+
+    persist();
+    updateStats();
+
+    message.textContent=
+        "報酬獲得！ Coins: +"+rewards[code].coins+
+        " / Luck: +"+rewards[code].luck;
+
+    input.value="";
 }
 function updateStats(){
  document.getElementById("coins").textContent=Math.floor(save.coins);
@@ -503,16 +587,37 @@ function showPage(page){
 // ========================================
 const updateInfo={
  current:{
-  title:"VERSION 1.1 — Forbidden🚫",
-  items:["RNG Aura launched!","2 Auras added."]
+  title:"VERSION 1.2 — DANGER!!☢",
+  items:["We're adding three new auras One of them includes the new Divine.","Two new buttons will be added."]
  },
  next:{
-  title:"NEXT UPDATE — Ver1.2 New Divine",
-  items:["New Auras may be added.","New visual effects.","More collection features."]
+  title:"NEXT UPDATE — Ver1.3 New New shop items",
+  items:["A new product is going to be implemented.","I'm thinking of adding like two new auras too.."]
  },
  past:[
-  {title:"VERSION 1.0 — LAUNCH",items:["Initial game release.","100 Auras.","Shop, Collection and History."]}
- ]
+    {
+        title:"VERSION 1.2 - DANGER!!",
+        items:[
+            "Three new Auras were added.",
+            "A new Divine Aura was introduced.",
+            "New game buttons were added."
+        ]
+    },
+    {
+        title:"VERSION 1.1 - Forbidden",
+        items:[
+            "New 2 aura added."
+        ]
+    },
+    {
+        title:"VERSION 1.0 - LAUNCH",
+        items:[
+            "Initial game release.",
+            "100 Auras.",
+            "Shop, Collection and History."
+        ]
+    }
+]
 };
 function openUpdates(){
  document.getElementById("updateModal").classList.remove("hidden");
